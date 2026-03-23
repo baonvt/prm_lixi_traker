@@ -11,4 +11,8 @@ class TransactionRepository {
   Future<int> update(TransactionModel tx) => _db.updateTransaction(tx);
 
   Future<int> delete(int id) => _db.deleteTransaction(id);
+
+  Future<void> clearAll() => _db.clearAllTransactions();
+
+  Future<void> switchUser(String uid) => _db.switchUser(uid);
 }

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 class ToastHelper {
-  static void show(BuildContext context, String message, {bool isError = false}) {
+  static void show(
+    BuildContext context,
+    String message, {
+    bool isError = false,
+  }) {
     final overlay = Overlay.of(context);
     final color = isError ? Colors.red.shade700 : Colors.green.shade700;
     final icon = isError ? Icons.error_outline : Icons.check_circle_outline;

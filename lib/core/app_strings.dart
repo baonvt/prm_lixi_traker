@@ -3,7 +3,7 @@ class AppStrings {
   AppStrings._();
 
   // ── Tên app ──────────────────────────────────────
-  static const String appName = 'Lì Xì Tracker';
+  static const String appName = 'Lì Xì Checker';
   static const String appSlogan = 'Quản lý tiền lì xì thông minh và tiện lợi';
 
   // ── Đăng nhập / Đăng ký ─────────────────────────

@@ -1,41 +1,106 @@
 import 'package:flutter/material.dart';
 
-/// Tất cả màu sắc của app Lì Xì Tracker
-/// Màu chủ đề lấy từ Stitch: đỏ #f20d0d, nền trắng, style Tết
+/// Bảng màu ứng dụng tài chính hiện đại
+/// Gradient cam-hồng, glassmorphism, dark nav bar
 class AppColors {
-  AppColors._(); // Không cho khởi tạo
+  AppColors._();
 
-  // ── Màu chủ đề chính ──────────────────────────────
-  static const Color primary = Color(0xFFE53935);       // Đỏ chính
-  static const Color primaryDark = Color(0xFFB71C1C);   // Đỏ đậm
-  static const Color primaryLight = Color(0xFFFFCDD2);  // Đỏ nhạt
+  // ── Gradient chính (cam đỏ → đỏ hồng → hồng đậm) ──
+  static const Color gradientStart = Color(0xFFFF6B35); // Cam đỏ
+  static const Color gradientMid = Color(0xFFE8215D); // Đỏ hồng
+  static const Color gradientEnd = Color(0xFFC2185B); // Hồng đậm
 
-  // ── Màu vàng / highlight ─────────────────────────
-  static const Color gold = Color(0xFFFFB300);          // Vàng Tết
-  static const Color goldLight = Color(0xFFFFF8E1);     // Vàng rất nhạt
+  // ── Gradient auth/splash (đỏ đậm → đỏ → cam) ───────
+  static const Color splashStart = Color(0xFF8B0000); // Đỏ đậm
+  static const Color splashMid = Color(0xFFC41E3A); // Đỏ Tết
+  static const Color splashEnd = Color(0xFFFF6B00); // Cam
 
-  // ── Màu giao dịch ───────────────────────────────
-  static const Color income = Color(0xFF43A047);        // Xanh - nhận
-  static const Color expense = Color(0xFFE53935);       // Đỏ - cho
-  static const Color incomeLight = Color(0xFFE8F5E9);   // Xanh nhạt
-  static const Color expenseLight = Color(0xFFFFEBEE);  // Đỏ nhạt
+  // ── Accent & CTA (vàng → cam) ───────────────────────
+  static const Color accent = Color(0xFFFF6B35); // Cam accent
+  static const Color ctaStart = Color(0xFFFFD700); // Vàng gold
+  static const Color ctaEnd = Color(0xFFFF8C00); // Cam đậm
 
-  // ── Nền & bề mặt ────────────────────────────────
-  static const Color background = Color(0xFFFFFFFF);    // Nền trắng tinh
-  static const Color surface = Color(0xFFFFFFFF);       // Thẻ trắng
+  // ── Màu chủ đề chính (tương thích cũ) ──────────────
+  static const Color primary = Color(0xFFFF6B35);
+  static const Color primaryDark = Color(0xFFC2185B);
+  static const Color primaryLight = Color(0xFFFFCDD2);
+
+  // ── Màu giao dịch ──────────────────────────────────
+  static const Color income = Color(0xFF2ED573); // Xanh lá - thu nhập
+  static const Color expense = Color(0xFFFF4757); // Đỏ - chi tiêu
+  static const Color incomeLight = Color(0x1A2ED573); // Xanh nhạt 10%
+  static const Color expenseLight = Color(0x1AFF4757); // Đỏ nhạt 10%
+
+  // ── Nền & bề mặt ──────────────────────────────────
+  static const Color background = Color(0xFFF8F9FD); // Nền xám rất nhạt
+  static const Color surface = Color(0xFFFFFFFF); // Thẻ trắng
   static const Color surfaceVariant = Color(0xFFF5F5F5);
+  static const Color cardWhite = Color(0xF2FFFFFF); // Card 95% opacity
 
-  // ── Đường kẻ ────────────────────────────────────
+  // ── Glassmorphism ──────────────────────────────────
+  static const Color glassBg = Color(0x26FFFFFF); // 15% trắng
+  static const Color glassBorder = Color(0x33FFFFFF); // 20% trắng
+
+  // ── Đường kẻ ──────────────────────────────────────
   static const Color divider = Color(0xFFEEEEEE);
   static const Color border = Color(0xFFE0E0E0);
 
-  // ── Chữ ─────────────────────────────────────────
-  static const Color textPrimary = Color(0xFF1C1C1E);
+  // ── Chữ ──────────────────────────────────────────
+  static const Color textPrimary = Color(0xFF1A1A2E); // Gần đen
   static const Color textSecondary = Color(0xFF6D6D72);
   static const Color textHint = Color(0xFFAEAEB2);
   static const Color textOnPrimary = Color(0xFFFFFFFF);
+  static const Color textOnGradient = Color(0xBFFFFFFF); // 75% trắng
 
-  // ── Thanh điều hướng ────────────────────────────
-  static const Color navActive = Color(0xFFE53935);
-  static const Color navInactive = Color(0xFFAEAEB2);
+  // ── Thanh điều hướng (dark) ────────────────────────
+  static const Color navBar = Color(0xFF1A1A2E); // Nền tối
+  static const Color navActive = Color(0xFFFF6B35); // Cam active
+  static const Color navInactive = Color(0x80FFFFFF); // Trắng 50%
+
+  // ── Vàng / highlight ──────────────────────────────
+  static const Color gold = Color(0xFFFFB300);
+  static const Color goldLight = Color(0xFFFFF8E1);
+
+  // ── Gradient helpers ──────────────────────────────
+  static const LinearGradient mainGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [gradientStart, gradientMid, gradientEnd],
+  );
+
+  static const LinearGradient ctaGradient = LinearGradient(
+    colors: [ctaStart, ctaEnd],
+  );
+
+  static const LinearGradient splashGradient = LinearGradient(
+    begin: Alignment(-0.5, -1.0), // ~160deg
+    end: Alignment(0.5, 1.0),
+    stops: [0.0, 0.4, 1.0],
+    colors: [splashStart, splashMid, splashEnd],
+  );
+
+  static const LinearGradient incomeGradient = LinearGradient(
+    colors: [Color(0xFF2ED573), Color(0xFF1B9E4B)],
+  );
+
+  static const LinearGradient expenseGradient = LinearGradient(
+    colors: [Color(0xFFFF4757), Color(0xFFE8215D)],
+  );
+
+  // ── Box shadow helpers ────────────────────────────
+  static List<BoxShadow> get cardShadow => [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.15),
+      blurRadius: 32,
+      offset: const Offset(0, 8),
+    ),
+  ];
+
+  static List<BoxShadow> get accentGlow => [
+    BoxShadow(
+      color: accent.withValues(alpha: 0.4),
+      blurRadius: 20,
+      offset: const Offset(0, 4),
+    ),
+  ];
 }

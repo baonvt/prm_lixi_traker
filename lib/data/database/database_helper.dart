@@ -9,14 +9,25 @@ import '../models/user_model.dart';
 /// Quản lý SQLite database
 /// Singleton pattern - chỉ một instance duy nhất trong toàn app
 class DatabaseHelper {
-  static const String _dbName = 'lixi_tracker.db';
-  static const int _dbVersion = 1;
+  String _uid = 'default';
+  String get _dbName => 'lixi_tracker_$_uid.db';
+  static const int _dbVersion = 2; // ▲ Bump khi thay đổi schema
 
   // Singleton
   static final DatabaseHelper instance = DatabaseHelper._init();
   static Database? _database;
 
   DatabaseHelper._init();
+
+  /// Chuyển đổi account -> Đóng DB cũ, trỏ sang DB mới
+  Future<void> switchUser(String uid) async {
+    if (_uid == uid) return;
+    _uid = uid;
+    if (_database != null) {
+      await _database!.close();
+      _database = null;
+    }
+  }
 
   /// Lấy database, tạo mới nếu chưa có
   Future<Database> get database async {
@@ -39,10 +50,13 @@ class DatabaseHelper {
       path,
       version: _dbVersion,
       onCreate: _createTables,
+      onUpgrade: _onUpgrade,
     );
   }
 
-  /// Tạo bảng khi khởi tạo database lần đầu
+  // ── Schema ──────────────────────────────────────────────────
+
+  /// Tạo bảng khi khởi tạo database lần đầu (v2)
   Future<void> _createTables(Database db, int version) async {
     await db.execute('''
       CREATE TABLE users (
@@ -57,6 +71,7 @@ class DatabaseHelper {
       CREATE TABLE transactions (
         id          INTEGER PRIMARY KEY AUTOINCREMENT,
         person_name TEXT    NOT NULL,
+        relation    TEXT    NOT NULL DEFAULT 'Khác',
         amount      REAL    NOT NULL,
         is_income   INTEGER NOT NULL DEFAULT 1,
         wallet      TEXT    NOT NULL DEFAULT 'Ví chính',
@@ -65,12 +80,22 @@ class DatabaseHelper {
       )
     ''');
 
-    // Thêm user mặc định demo
+    // User mặc định
     await db.insert('users', {
       'name': 'Người dùng Demo',
       'username': 'demo',
       'password': '123456',
     });
+  }
+
+  /// Migration khi DB version cũ hơn
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // v1 -> v2: thêm cột relation
+      await db.execute(
+        "ALTER TABLE transactions ADD COLUMN relation TEXT NOT NULL DEFAULT 'Khác'",
+      );
+    }
   }
 
   // ══════════════════════════════════
@@ -105,6 +130,12 @@ class DatabaseHelper {
   Future<int> deleteTransaction(int id) async {
     final db = await database;
     return await db.delete('transactions', where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// ✅ Xóa TOÀN BỘ dữ liệu giao dịch (reset)
+  Future<void> clearAllTransactions() async {
+    final db = await database;
+    await db.delete('transactions');
   }
 
   // ══════════════════════════════════

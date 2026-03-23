@@ -1,9 +1,9 @@
 /// Model người dùng
 class UserModel {
   final int? id;
-  final String name;       // Họ tên
-  final String username;   // Email hoặc SĐT
-  final String password;   // Mật khẩu (plain text cho môn học)
+  final String name; // Họ tên
+  final String username; // Email hoặc SĐT
+  final String password; // Mật khẩu (plain text cho môn học)
 
   const UserModel({
     this.id,

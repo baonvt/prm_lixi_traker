@@ -1,23 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/app_constants.dart';
 import '../../core/app_strings.dart';
 import '../../data/models/transaction_model.dart';
 import '../../viewmodels/transaction_viewmodel.dart';
+import '../widgets/transaction_widgets.dart';
+import 'widgets/type_button.dart';
 
-/// Màn hình Nhập giao dịch lì xì
-/// Có thể dùng như màn hình đầy đủ hoặc tab trong HomeScreen
+/// Màn hình Nhập / Chỉnh sửa giao dịch
 class AddTransactionScreen extends StatefulWidget {
-  final bool isTab;               // true = tab, false = màn riêng
-  final TransactionModel? edit;   // Nếu != null: chỉnh sửa giao dịch cũ
+  final bool isTab;
+  final TransactionModel? edit;
 
-  const AddTransactionScreen({
-    super.key,
-    this.isTab = false,
-    this.edit,
-  });
+  const AddTransactionScreen({super.key, this.isTab = false, this.edit});
 
   @override
   State<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -31,6 +30,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
   bool _isIncome = true;
   String _wallet = AppStrings.walletMain;
+  String _relation = AppConstants.relations.first;
   DateTime _date = DateTime.now();
 
   final List<String> _wallets = [
@@ -42,14 +42,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   @override
   void initState() {
     super.initState();
-    // Nếu đang sửa, điền dữ liệu sẵn
-    if (widget.edit != null) {
-      final tx = widget.edit!;
+    final tx = widget.edit;
+    if (tx != null) {
       _personCtrl.text = tx.personName;
       _amountCtrl.text = tx.amount.toStringAsFixed(0);
       _noteCtrl.text = tx.note ?? '';
       _isIncome = tx.isIncome;
       _wallet = tx.wallet;
+      _relation = tx.relation;
       _date = tx.date;
     }
   }
@@ -65,152 +65,95 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.edit == null
-            ? AppStrings.addTransaction
-            : 'Chỉnh sửa giao dịch'),
-        automaticallyImplyLeading: !widget.isTab,
-      ),
-      body: Consumer<TransactionViewModel>(
-        builder: (context, vm, _) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Chọn loại giao dịch ──────────
-                  _buildTypeSelector(),
-                  const SizedBox(height: 20),
+      body: SafeArea(
+        child: Consumer<TransactionViewModel>(
+          builder: (context, vm, _) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHeaderSection(),
+                    const SizedBox(height: 24),
 
-                  // ── Số tiền ──────────────────────
-                  _buildLabel(AppStrings.amount),
-                  TextFormField(
-                    controller: _amountCtrl,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: InputDecoration(
-                      hintText: AppStrings.amountHint,
-                      prefixIcon: const Icon(Icons.attach_money_rounded),
-                      suffixText: AppStrings.currencyUnit,
-                      suffixStyle: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600),
+                    // ── Loại giao dịch ──
+                    _buildTypeSelector(),
+                    const SizedBox(height: 24),
+
+                    // ── Số tiền ──
+                    _buildSectionLabel(AppStrings.amount),
+                    _buildAmountField(),
+                    const SizedBox(height: 20),
+
+                    // ── Tên người & Quan hệ ──
+                    _buildPersonAndRelationRow(),
+                    const SizedBox(height: 20),
+
+                    // ── Ví & Ngày ──
+                    _buildWalletDateRow(),
+                    const SizedBox(height: 20),
+
+                    // ── Ghi chú ──
+                    _buildSectionLabel('${AppStrings.note} (tuỳ chọn)'),
+                    _buildNoteField(),
+                    const SizedBox(height: 36),
+
+                    // ── Nút lưu ──
+                    GradientButton(
+                      label: widget.edit == null
+                          ? AppStrings.save
+                          : 'Cập nhật giao dịch',
+                      icon: Icons.save_outlined,
+                      isLoading: vm.isLoading,
+                      onPressed: vm.isLoading ? null : _handleSave,
                     ),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return AppStrings.fieldRequired;
-                      }
-                      if (int.tryParse(v) == null) {
-                        return AppStrings.invalidAmount;
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-
-                  // ── Tên người ────────────────────
-                  _buildLabel(AppStrings.personName),
-                  TextFormField(
-                    controller: _personCtrl,
-                    decoration: InputDecoration(
-                      hintText: AppStrings.personNameHint,
-                      prefixIcon: const Icon(Icons.person_outline),
-                    ),
-                    validator: (v) => v == null || v.trim().isEmpty
-                        ? AppStrings.fieldRequired
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-
-                  // ── Ví ───────────────────────────
-                  _buildLabel(AppStrings.wallet),
-                  DropdownButtonFormField<String>(
-                    value: _wallet,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.account_balance_wallet_outlined),
-                    ),
-                    items: _wallets
-                        .map((w) => DropdownMenuItem(value: w, child: Text(w)))
-                        .toList(),
-                    onChanged: (v) => setState(() => _wallet = v!),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // ── Ngày ─────────────────────────
-                  _buildLabel(AppStrings.date),
-                  InkWell(
-                    onTap: _pickDate,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceVariant,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.calendar_today_outlined,
-                              color: AppColors.textSecondary, size: 20),
-                          const SizedBox(width: 12),
-                          Text(
-                            '${_date.day}/${_date.month}/${_date.year}  ${_date.hour.toString().padLeft(2, '0')}:${_date.minute.toString().padLeft(2, '0')}',
-                            style: const TextStyle(
-                                fontSize: 14, color: AppColors.textPrimary),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // ── Ghi chú ──────────────────────
-                  _buildLabel('${AppStrings.note} (tuỳ chọn)'),
-                  TextFormField(
-                    controller: _noteCtrl,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      hintText: AppStrings.noteHint,
-                      prefixIcon: Icon(Icons.notes_outlined),
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-
-                  // ── Nút lưu ──────────────────────
-                  ElevatedButton.icon(
-                    onPressed: vm.isLoading ? null : _handleSave,
-                    icon: vm.isLoading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(widget.edit == null
-                        ? AppStrings.save
-                        : 'Cập nhật giao dịch'),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 
-  // ── Nút chọn loại (Nhận / Cho) ───────────────────
+  // ── Header ──────────────────────────────────────────────
+
+  Widget _buildHeaderSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (!widget.isTab)
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back_ios_rounded),
+          ),
+        if (widget.isTab) const SizedBox(height: 8),
+        Text(
+          widget.edit == null
+              ? AppStrings.addTransaction
+              : 'Chỉnh sửa giao dịch',
+          style: GoogleFonts.poppins(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── Type selector ────────────────────────────────────────
+
   Widget _buildTypeSelector() {
     return Row(
       children: [
         Expanded(
-          child: _TypeButton(
+          child: TypeButton(
             label: AppStrings.received,
-            icon: Icons.arrow_downward_rounded,
+            icon: Icons.south_west_rounded,
             isSelected: _isIncome,
             isIncome: true,
             onTap: () => setState(() => _isIncome = true),
@@ -218,9 +161,9 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: _TypeButton(
+          child: TypeButton(
             label: AppStrings.given,
-            icon: Icons.arrow_upward_rounded,
+            icon: Icons.north_east_rounded,
             isSelected: !_isIncome,
             isIncome: false,
             onTap: () => setState(() => _isIncome = false),
@@ -230,12 +173,201 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
   }
 
-  Widget _buildLabel(String text) {
+  // ── Form fields ──────────────────────────────────────────
+
+  Widget _buildAmountField() {
+    return TextFormField(
+      controller: _amountCtrl,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      style: GoogleFonts.poppins(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
+      decoration: InputDecoration(
+        hintText: AppStrings.amountHint,
+        prefixIcon: Container(
+          width: 48,
+          alignment: Alignment.center,
+          child: Text(
+            '₫',
+            style: GoogleFonts.poppins(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              color: AppColors.accent,
+            ),
+          ),
+        ),
+      ),
+      validator: (v) {
+        if (v == null || v.trim().isEmpty) return AppStrings.fieldRequired;
+        if (int.tryParse(v) == null) return AppStrings.invalidAmount;
+        return null;
+      },
+    );
+  }
+
+  /// Tên người + Dropdown quan hệ (2 cột)
+  Widget _buildPersonAndRelationRow() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Cột Tên người
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionLabel('Tên / Biệt danh'),
+              TextFormField(
+                controller: _personCtrl,
+                decoration: const InputDecoration(
+                  hintText: 'VD: Ông Khuong, Cô Thu...',
+                  prefixIcon: Icon(Icons.badge_outlined),
+                ),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? AppStrings.fieldRequired
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        // Cột Quan hệ
+        Expanded(
+          flex: 2,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionLabel('Quan hệ'),
+              DropdownButtonFormField<String>(
+                initialValue: _relation,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.people_outline),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
+                ),
+                isExpanded: true,
+                items: AppConstants.relations
+                    .map(
+                      (r) => DropdownMenuItem(
+                        value: r,
+                        child: Text(
+                          r,
+                          style: GoogleFonts.poppins(fontSize: 13),
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => _relation = v!),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWalletDateRow() {
+    return Row(
+      children: [
+        // Ví
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionLabel(AppStrings.wallet),
+              DropdownButtonFormField<String>(
+                initialValue: _wallet,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                ),
+                items: _wallets
+                    .map(
+                      (w) => DropdownMenuItem(
+                        value: w,
+                        child: Text(
+                          w,
+                          style: GoogleFonts.poppins(fontSize: 13),
+                        ),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => _wallet = v!),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        // Ngày
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildSectionLabel(AppStrings.date),
+              InkWell(
+                onTap: _pickDate,
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        color: AppColors.textSecondary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${_date.day}/${_date.month}',
+                        style: GoogleFonts.poppins(
+                          fontSize: 14,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNoteField() {
+    return TextFormField(
+      controller: _noteCtrl,
+      maxLines: 2,
+      decoration: const InputDecoration(
+        hintText: AppStrings.noteHint,
+        prefixIcon: Icon(Icons.notes_outlined),
+      ),
+    );
+  }
+
+  Widget _buildSectionLabel(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
+        style: GoogleFonts.poppins(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.textSecondary,
@@ -243,6 +375,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       ),
     );
   }
+
+  // ── Actions ──────────────────────────────────────────────
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -260,6 +394,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     final tx = TransactionModel(
       id: widget.edit?.id,
       personName: _personCtrl.text.trim(),
+      relation: _relation,
       amount: double.parse(_amountCtrl.text.trim()),
       isIncome: _isIncome,
       wallet: _wallet,
@@ -283,7 +418,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       );
       vm.clearMessage();
       if (!widget.isTab) Navigator.pop(context);
-      // Reset form nếu là tab
       if (widget.isTab) _resetForm();
     }
   }
@@ -296,61 +430,8 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     setState(() {
       _isIncome = true;
       _wallet = AppStrings.walletMain;
+      _relation = AppConstants.relations.first;
       _date = DateTime.now();
     });
-  }
-}
-
-// ── Nút chọn loại giao dịch ──────────────────────
-
-class _TypeButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final bool isSelected;
-  final bool isIncome;
-  final VoidCallback onTap;
-
-  const _TypeButton({
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.isIncome,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isIncome ? AppColors.income : AppColors.expense;
-    final bgSelected = isIncome ? AppColors.incomeLight : AppColors.expenseLight;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
-          color: isSelected ? bgSelected : AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected ? color : AppColors.border,
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: isSelected ? color : AppColors.textSecondary),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? color : AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

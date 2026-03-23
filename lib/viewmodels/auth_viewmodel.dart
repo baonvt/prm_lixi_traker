@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// ViewModel cho Authentication
 /// Sử dụng Firebase Auth: Google Sign-In (v7.x API) + Email/Password với xác minh email
@@ -26,7 +30,15 @@ class AuthViewModel extends ChangeNotifier {
       _auth.currentUser?.email?.split('@').first ??
       'Khách';
   String get email => _auth.currentUser?.email ?? '';
+  String? get photoURL => _auth.currentUser?.photoURL;
   bool get isEmailVerified => _auth.currentUser?.emailVerified ?? false;
+
+  bool get isPasswordProvider {
+    if (_auth.currentUser == null) return false;
+    return _auth.currentUser!.providerData.any(
+      (info) => info.providerId == 'password',
+    );
+  }
 
   AuthViewModel() {
     // Lắng nghe thay đổi trạng thái auth từ Firebase
@@ -75,8 +87,7 @@ class AuthViewModel extends ChangeNotifier {
 
     try {
       // v7.x: Dùng authenticate() để hiển thị dialog chọn tài khoản Google
-      final GoogleSignInAccount googleUser =
-          await _googleSignIn.authenticate();
+      final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
 
       // Lấy idToken từ authentication
       final String? idToken = googleUser.authentication.idToken;
@@ -92,8 +103,9 @@ class AuthViewModel extends ChangeNotifier {
       // Lấy accessToken qua authorizationClient
       String? accessToken;
       try {
-        final clientAuth = await googleUser.authorizationClient
-            .authorizeScopes(['email', 'profile']);
+        final clientAuth = await googleUser.authorizationClient.authorizeScopes(
+          ['email', 'profile'],
+        );
         accessToken = clientAuth.accessToken;
       } catch (e) {
         // accessToken không bắt buộc cho Firebase, chỉ cần idToken
@@ -142,7 +154,10 @@ class AuthViewModel extends ChangeNotifier {
   /// Đăng ký tài khoản mới bằng email và password
   /// Sau khi đăng ký thành công sẽ gửi email xác minh
   Future<bool> registerWithEmail(
-      String name, String email, String password) async {
+    String name,
+    String email,
+    String password,
+  ) async {
     if (name.trim().isEmpty ||
         email.trim().isEmpty ||
         password.trim().isEmpty) {
@@ -321,6 +336,94 @@ class AuthViewModel extends ChangeNotifier {
     _errorMessage = null;
     _successMessage = null;
     notifyListeners();
+  }
+
+  // ══════════════════════════════════
+  //  ĐỔI MẬT KHẨU & ẢNH ĐẠI DIỆN
+  // ══════════════════════════════════
+
+  Future<bool> changePassword(
+    String currentPassword,
+    String newPassword,
+  ) async {
+    if (_auth.currentUser == null) return false;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final email = _auth.currentUser!.email;
+      if (email == null) {
+        throw Exception('Không có email liên kết để đổi mật khẩu.');
+      }
+
+      AuthCredential credential = EmailAuthProvider.credential(
+        email: email,
+        password: currentPassword,
+      );
+
+      await _auth.currentUser!.reauthenticateWithCredential(credential);
+      await _auth.currentUser!.updatePassword(newPassword);
+
+      _isLoading = false;
+      _successMessage = 'Đổi mật khẩu thành công!';
+      notifyListeners();
+      return true;
+    } on FirebaseAuthException catch (e) {
+      _isLoading = false;
+      _errorMessage = _getFirebaseErrorMessage(e.code);
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = 'Lỗi đổi mật khẩu: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> updateProfilePhoto(File imageFile) async {
+    if (_auth.currentUser == null) return false;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    final String uid = _auth.currentUser!.uid;
+    // Thêm timestamp để ép Flutter không dùng nhầm ảnh cũ trong Cache
+    final String timestamp = DateTime.now().millisecondsSinceEpoch.toString();
+
+    try {
+      final Reference storageRef = FirebaseStorage.instance.ref().child(
+        'avatars/${uid}_$timestamp.jpg',
+      );
+      await storageRef.putFile(imageFile);
+      final String downloadUrl = await storageRef.getDownloadURL();
+      await _auth.currentUser!.updatePhotoURL(downloadUrl);
+
+      _isLoading = false;
+      _successMessage = 'Cập nhật ảnh đại diện thành công';
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Firebase Storage failed: $e, using local storage fallback');
+      try {
+        final directory = await getApplicationDocumentsDirectory();
+        final String localPath =
+            '${directory.path}/avatar_${uid}_$timestamp.jpg';
+        await imageFile.copy(localPath);
+        await _auth.currentUser!.updatePhotoURL(localPath);
+
+        _isLoading = false;
+        _successMessage = 'Cập nhật ảnh (lưu trên máy) thành công!';
+        notifyListeners();
+        return true;
+      } catch (localErr) {
+        _isLoading = false;
+        _errorMessage = 'Lỗi cập nhật ảnh: $localErr';
+        notifyListeners();
+        return false;
+      }
+    }
   }
 
   // ══════════════════════════════════
