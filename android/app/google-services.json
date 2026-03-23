@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "124092277992",
+    "project_id": "liximanage",
+    "storage_bucket": "liximanage.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:124092277992:android:3e29feb4753140f231d55d",
+        "android_client_info": {
+          "package_name": "com.example.lixi_manage"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "124092277992-v7na81r3dq03e3433ethe0j33n3cvjn0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.lixi_manage",
+            "certificate_hash": "059aebd769cc4724cc195eabde91d20379eef78e"
+          }
+        },
+        {
+          "client_id": "124092277992-dt6c17f0pf6812gsb7v2bmg7lurdf3uu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBq7SWzNXxLlpJrTTdXRiC7IUllJWuR8XU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "124092277992-dt6c17f0pf6812gsb7v2bmg7lurdf3uu.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "124092277992-e73bujmcotfql2rv8n4hb276l61b5f58.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.lixiManage"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
